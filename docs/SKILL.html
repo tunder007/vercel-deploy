@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vercel Deploy — skill (human operator guide)</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#121821;--line:#243140;--ink:#e6edf3;--muted:#9fb0c0;--faint:#6f8298;--blue:#58a6ff;--violet:#a371f7;--green:#3fb950;--amber:#d29922}
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#0b0f14,#0d131b);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:40px 22px 80px}
+  a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+  code{background:#0e141c;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cdd9e5}
+  pre{background:#0e141c;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#cdd9e5}
+  h1{font-size:29px;margin:0 0 6px;letter-spacing:-.5px}h2{font-size:20px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}h3{font-size:16px;margin:22px 0 8px;color:#cdd9e5}
+  p{margin:10px 0}.sub{color:var(--muted);font-size:14px}.meta{color:var(--faint);font-size:13px;margin-top:8px}
+  .note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px}
+  .prob{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px;color:var(--muted)}
+  .pills span{display:inline-block;font-size:12px;border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:3px 11px;margin:3px 5px 3px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}tbody tr:hover{background:rgba(88,166,255,.04)}td.c{text-align:center}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:16px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-left:3px solid var(--blue)}
+  .card.w{border-left-color:var(--violet)}
+  .card h4{margin:0 0 4px;font-size:15px;display:flex;gap:8px;align-items:center}.card .n{font-size:11px;color:var(--faint);font-weight:700;background:#0e141c;border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+  .card .w-tag{font-size:10px;color:#d2a8ff;border:1px solid rgba(163,113,247,.4);border-radius:5px;padding:1px 6px}.card p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+  ul.clean{list-style:none;padding:0;margin:10px 0}ul.clean li{padding:6px 0 6px 24px;position:relative;border-bottom:1px solid rgba(36,49,64,.5);font-size:14px}ul.clean li:last-child{border-bottom:0}
+  li.ok::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:700}li.dot::before{content:"◆";position:absolute;left:0;color:var(--blue);font-size:9px;top:11px}
+  .foot{color:var(--faint);font-size:13px;border-top:1px solid var(--line);margin-top:42px;padding-top:16px}
+  @media(max-width:740px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Vercel Deploy</h1>
+  <div class="sub">Human operator guide. Takes a frontend from working tree &rarr; deployed URL <b>the same way every
+  time</b>, with guardrails: a read-only preflight, an env-var diff, the exact command shown before anything runs, and —
+  only when explicitly armed — a deploy (preview by default, production on <code>--prod</code>) plus live-route verification.
+  It is <b>dry-run by default</b>; nothing executes without <code>--deploy</code>.</div>
+  <div class="meta">Status: built (self-test passing) · Targets: Claude Code · Codex · Cursor · Reference: lumen-code/frontend (Next.js 16)</div>
+
+  <div class="note"><b>About these two files.</b> <code>README.md</code> is the AI-optimized source of truth;
+  this <code>README.html</code> is the human view generated from it. Convention: <b>.md = AI optimization,
+  .html = human view.</b></div>
+
+  <h2>The problem it solves</h2>
+  <div class="prob">Deploys were done ad-hoc (commit <code>a7801c2 "adaugare qr si post pe vercel + railway"</code>).
+  Ad-hoc deploys are unrepeatable and easy to get wrong: an unlinked dir, a missing env var, or an accidental production
+  push. This skill makes the deploy <b>boring and reproducible</b> — a deterministic plan you read before anything
+  happens — and folds in verification so "deployed" means "verified live."</div>
+
+  <h2>What it does — 5 functionalities</h2>
+  <p class="sub">01&ndash;03 are pure and always run (they build the plan); 04 executes it only behind <code>--deploy</code>;
+  05 verifies the live URL only after a real deploy. Each has its own doc under <code>functionalities/</code>.</p>
+  <div class="cards">
+    <div class="card"><h4><span class="n">01</span> Preflight</h4><p>Read-only checks: is <code>vercel</code> on PATH, is the project linked (<code>.vercel/project.json</code>), what framework is this.</p></div>
+    <div class="card"><h4><span class="n">02</span> Env-var diff</h4><p>Diffs keys declared in <code>.env.example</code> against the environment; missing keys block the deploy. Only key <i>names</i> ever appear.</p></div>
+    <div class="card"><h4><span class="n">03</span> Plan &amp; command</h4><p>Composes the deterministic plan: preflight, env gap, ready/BLOCKED, and the exact <code>vercel</code> command that would run.</p></div>
+    <div class="card w"><h4><span class="n">04</span> Deploy modes <span class="w-tag">gated</span></h4><p>Executes only behind <code>--deploy</code>; preview by default, production on <code>--prod</code>. Refuses blocked plans.</p></div>
+    <div class="card w"><h4><span class="n">05</span> Post-deploy verify <span class="w-tag">network</span></h4><p>After a real deploy, curls key routes for HTTP 200 and fails loudly on non-200. Real-deploy only.</p></div>
+  </div>
+
+  <h2>Expected input</h2>
+  <table>
+    <thead><tr><th>Input</th><th>Required</th><th>Default</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;project-dir&gt;</code></td><td>yes</td><td>&mdash;</td><td>The frontend to deploy.</td></tr>
+      <tr><td><code>--prod</code></td><td>no</td><td>off (preview)</td><td>Target production. Preview is the safe default.</td></tr>
+      <tr><td><code>--deploy</code></td><td>no</td><td>off (dry-run)</td><td>Arm execution. Without it, prints a plan and runs nothing.</td></tr>
+      <tr><td><code>--env-file &lt;path&gt;</code></td><td>no</td><td><code>process.env</code></td><td>Diff required keys against this file instead of the ambient env.</td></tr>
+    </tbody>
+  </table>
+  <div class="pills"><b style="font-size:13px;color:var(--muted)">Invoke:</b>
+    <span>Claude: <code>/vercel-deploy &lt;dir&gt; [--prod] [--deploy]</code></span>
+    <span>Codex: AGENTS.md &rarr; <code>scripts/deploy.mjs</code></span>
+    <span>Cursor: <code>vercel-deploy.mdc</code></span></div>
+  <p class="sub"><b>Default is a dry-run.</b> Nothing is deployed unless <code>--deploy</code> is passed.</p>
+
+  <h2>Expected structure of projects it works in</h2>
+  <p class="sub">Opinionated to <b>Next.js</b> (the LUMEN stack), degrading gracefully for any framework Vercel supports.</p>
+  <table>
+    <thead><tr><th>Signal it detects</th><th>Looks like</th><th>How it's used</th></tr></thead>
+    <tbody>
+      <tr><td>CLI present</td><td><code>vercel</code> on PATH</td><td>preflight check (existence only — never spawned to detect)</td></tr>
+      <tr><td>Linked</td><td><code>.vercel/project.json</code> with projectId+orgId</td><td>confirms the target project; surfaces projectName</td></tr>
+      <tr><td>Framework</td><td><code>package.json</code> deps (<code>next</code>, <code>vite</code>, …)</td><td>reported; <code>next</code> &rarr; Next.js defaults</td></tr>
+      <tr><td>Required env</td><td><code>.env.example</code> (key names)</td><td>diffed against the env; missing keys block the deploy</td></tr>
+    </tbody>
+  </table>
+
+  <h2>The plan it produces</h2>
+  <p class="sub">Every run produces a deterministic plan (<code>planDeploy(projectDir, {prod})</code>):</p>
+  <pre>{ "projectDir": "&lt;project-dir&gt;",
+  "preflight": { "vercelOnPath": true, "linked": true, "projectName": "fixture-fe", "framework": "nextjs" },
+  "env": { "source": ".env.example", "declared": ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_SENTRY_DSN"], "missing": [] },
+  "envMissing": [],
+  "ready": true,
+  "blockers": [],
+  "command": "vercel --prod --cwd &lt;project-dir&gt;",
+  "target": "production" }</pre>
+
+  <h2>Safety &amp; determinism</h2>
+  <ul class="clean">
+    <li class="ok"><b>Dry-run by default.</b> Side effects exist only behind <code>--deploy</code>; production needs <code>--prod</code> too.</li>
+    <li class="ok"><b>Pure core.</b> <code>scripts/lib/run.mjs</code> has no console, writes, network, or child processes — ambient inputs are injected, so it is offline-testable.</li>
+    <li class="ok"><b>Refuses blocked deploys.</b> <code>--deploy</code> re-checks <code>ready</code> and exits non-zero on any blocker (missing CLI/link/env).</li>
+    <li class="ok"><b>No secrets in logs.</b> Only env-var key names are read/printed; the self-test asserts no value leaks.</li>
+    <li class="ok"><b>Self-test never deploys.</b> It exercises only the pure core with fake env/PATH maps — no real <code>vercel</code> call, no network, no auth mutation.</li>
+  </ul>
+
+  <h2>How to run</h2>
+  <pre>node tasks/skill-vercel-deploy/scripts/deploy.mjs &lt;project-dir&gt;                 # dry-run plan (read-only)
+node tasks/skill-vercel-deploy/scripts/deploy.mjs &lt;project-dir&gt; --deploy        # preview deploy + verify
+node tasks/skill-vercel-deploy/scripts/deploy.mjs &lt;project-dir&gt; --prod --deploy # production deploy + verify
+node tasks/skill-vercel-deploy/scripts/self-test.mjs                            # offline gate</pre>
+  <p class="sub">Default is dry-run (read-only). Execution is gated behind <code>--deploy</code>; production behind <code>--prod</code>.
+  Example output: <a href="./example-output/dry-run.txt">dry-run.txt</a> · <a href="./example-output/plan.json">plan.json</a>.</p>
+
+  <div class="foot">
+    Vercel Deploy skill · part of the LUMEN reusable-skills backlog. Spec source of truth:
+    <a href="./README.md">README.md</a>. Task: <a href="../04-skill-vercel-deploy.md">04-skill-vercel-deploy.md</a>.
+    Pairs with the Workspace Optimizer &amp; Deterministic Checker skills.
+  </div>
+
+</div>
+</body>
+</html>

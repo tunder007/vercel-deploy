@@ -1,0 +1,39 @@
+{
+  "name": "@softeneers/vercel-deploy",
+  "version": "1.0.0",
+  "description": "Deterministic, guard-railed Vercel deploys — preview by default, production only on --prod, dry-run by default, with preflight + post-deploy verification.",
+  "type": "module",
+  "bin": {
+    "vercel-deploy": "./scripts/deploy.mjs"
+  },
+  "scripts": {
+    "test": "node scripts/self-test.mjs",
+    "self-test": "node scripts/self-test.mjs"
+  },
+  "files": [
+    "scripts"
+  ],
+  "keywords": [
+    "vercel",
+    "deploy",
+    "ci",
+    "frontend",
+    "preview"
+  ],
+  "author": "Softeneers <damian.tudor03@gmail.com>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tunder007/vercel-deploy.git"
+  },
+  "homepage": "https://github.com/tunder007/vercel-deploy#readme",
+  "bugs": {
+    "url": "https://github.com/tunder007/vercel-deploy/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

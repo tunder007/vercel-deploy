@@ -1,0 +1,19 @@
+
+Vercel deploy — vd-example  (target: preview, dry-run)
+
+Preflight
+  ✓ vercel CLI on PATH
+  ✓ project linked (fixture-fe)
+  ✓ framework: nextjs
+
+Env vars (declared in .env.example: 2)
+  ✗ MISSING (2): NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SENTRY_DSN
+
+Command that WOULD run:
+  vercel --cwd <project-dir>
+
+⚠ BLOCKED — resolve before deploying:
+    • missing 2 env var(s): NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SENTRY_DSN
+
+(dry-run — nothing executed. Re-run with --deploy to actually deploy.)
+

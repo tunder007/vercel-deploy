@@ -1,0 +1,28 @@
+{
+  "projectDir": "<project-dir>",
+  "preflight": {
+    "vercelOnPath": true,
+    "linked": true,
+    "projectName": "fixture-fe",
+    "framework": "nextjs"
+  },
+  "env": {
+    "source": ".env.example",
+    "declared": [
+      "NEXT_PUBLIC_API_URL",
+      "NEXT_PUBLIC_SENTRY_DSN"
+    ],
+    "missing": []
+  },
+  "envMissing": [],
+  "ready": true,
+  "blockers": [],
+  "command": "vercel --prod --cwd <project-dir>",
+  "commandArgv": [
+    "vercel",
+    "--prod",
+    "--cwd",
+    "<project-dir>"
+  ],
+  "target": "production"
+}
